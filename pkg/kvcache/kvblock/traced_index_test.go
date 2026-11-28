@@ -173,7 +173,7 @@ func TestTracedIndexLookupSpan(t *testing.T) {
 	attrs := spanAttributes(lookupSpan)
 	require.Equal(t, int64(1), attrs[semconv.LLMDKVCacheIndexLookupBlockCountKey].AsInt64())
 	require.Equal(t, int64(0), attrs[semconv.LLMDKVCacheLookupPodFilterCountKey].AsInt64())
-	require.Equal(t, true, attrs[semconv.LLMDKVCacheLookupCacheHitKey].AsBool())
+	require.True(t, attrs[semconv.LLMDKVCacheLookupCacheHitKey].AsBool())
 	require.Equal(t, int64(1), attrs[semconv.LLMDKVCacheLookupBlocksFoundKey].AsInt64())
 }
 
@@ -196,7 +196,7 @@ func TestTracedIndexLookupSpanCacheMiss(t *testing.T) {
 	lookupSpan := spanByName(t, spans, "index_lookup")
 	attrs := spanAttributes(lookupSpan)
 	require.Equal(t, int64(1), attrs[semconv.LLMDKVCacheIndexLookupBlockCountKey].AsInt64())
-	require.Equal(t, false, attrs[semconv.LLMDKVCacheLookupCacheHitKey].AsBool())
+	require.False(t, attrs[semconv.LLMDKVCacheLookupCacheHitKey].AsBool())
 	require.Equal(t, int64(0), attrs[semconv.LLMDKVCacheLookupBlocksFoundKey].AsInt64())
 }
 

@@ -420,7 +420,7 @@ func TestGetInitHash_ConsistentHashesForSameModel(t *testing.T) {
 	// All first keys should be identical (derived from same init hash)
 	assert.Equal(t, keys1[0], keys2[0], "First key hash should be consistent across calls")
 	assert.Equal(t, keys1[0], keys3[0], "First key hash should be consistent across calls")
-	assert.NotEqual(t, keys1[0], kvblock.EmptyBlockHash, "Hash should not be zero")
+	assert.NotEqual(t, kvblock.EmptyBlockHash, keys1[0], "Hash should not be zero")
 }
 
 func TestGetInitHash_DifferentHashesForDifferentModels(t *testing.T) {

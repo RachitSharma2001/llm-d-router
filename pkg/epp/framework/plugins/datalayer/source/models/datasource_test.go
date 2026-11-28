@@ -61,11 +61,11 @@ func TestModelDataSourceFactory_TLS(t *testing.T) {
 func TestDatasource(t *testing.T) {
 	srcPlugin, err := ModelDataSourceFactory("models-data-source",
 		fwkplugin.StrictDecoder(json.RawMessage(`{"scheme":"https","path":"/models","insecureSkipVerify":true}`)), nil)
-	assert.Nil(t, err, "failed to create http datasource")
+	assert.NoError(t, err, "failed to create http datasource")
 	source := srcPlugin.(fwkdl.PollingDispatcher)
 
 	extPlugin, err := extmodels.ModelServerExtractorFactory("models-data-extractor", nil, nil)
-	assert.Nil(t, err, "failed to create extractor")
+	assert.NoError(t, err, "failed to create extractor")
 
 	cfg := &datalayer.Config{
 		Sources: []datalayer.DataSourceConfig{
@@ -80,7 +80,7 @@ func TestDatasource(t *testing.T) {
 	runtime := datalayer.NewRuntime(pollingInterval)
 
 	err = runtime.Configure(cfg, logr.Logger{})
-	assert.Nil(t, err, "failed to configure runtime")
+	assert.NoError(t, err, "failed to configure runtime")
 
 	ctx := context.Background()
 	pod := &fwkdl.EndpointMetadata{
@@ -95,5 +95,5 @@ func TestDatasource(t *testing.T) {
 	assert.NotNil(t, endpoint, "failed to create endpoint")
 
 	err = source.Dispatch(ctx, endpoint)
-	assert.NotNil(t, err, "expected dispatch to fail (no real HTTP target)")
+	assert.Error(t, err, "expected dispatch to fail (no real HTTP target)")
 }

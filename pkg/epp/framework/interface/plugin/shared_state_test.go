@@ -17,16 +17,14 @@ limitations under the License.
 package plugin
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestErrNotFound(t *testing.T) {
-	assert.NotNil(t, ErrNotFound)
+	assert.Error(t, ErrNotFound)
 	assert.Equal(t, "not found", ErrNotFound.Error())
-	assert.True(t, errors.Is(ErrNotFound, ErrNotFound))
 }
 
 func TestStateKey(t *testing.T) {

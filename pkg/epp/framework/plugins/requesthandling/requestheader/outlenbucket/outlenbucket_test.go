@@ -247,15 +247,15 @@ func TestPlugin_RequestHeader_PublishesAttribute(t *testing.T) {
 }
 
 func TestBoolPtrFromAny(t *testing.T) {
-	require.Equal(t, true, *boolPtrFromAny(true))
-	require.Equal(t, false, *boolPtrFromAny(false))
-	require.Equal(t, true, *boolPtrFromAny("true"))
-	require.Equal(t, false, *boolPtrFromAny("false"))
-	require.Equal(t, true, *boolPtrFromAny("1"))
-	require.Equal(t, false, *boolPtrFromAny("0"))
-	require.Equal(t, true, *boolPtrFromAny(float64(1)))
-	require.Equal(t, false, *boolPtrFromAny(float64(0)))
-	require.Equal(t, true, *boolPtrFromAny(json.Number("1")))
+	require.True(t, *boolPtrFromAny(true))
+	require.False(t, *boolPtrFromAny(false))
+	require.True(t, *boolPtrFromAny("true"))
+	require.False(t, *boolPtrFromAny("false"))
+	require.True(t, *boolPtrFromAny("1"))
+	require.False(t, *boolPtrFromAny("0"))
+	require.True(t, *boolPtrFromAny(float64(1)))
+	require.False(t, *boolPtrFromAny(float64(0)))
+	require.True(t, *boolPtrFromAny(json.Number("1")))
 	require.Nil(t, boolPtrFromAny("maybe"))
 	require.Nil(t, boolPtrFromAny(nil))
 	require.Nil(t, boolPtrFromAny([]int{1}))
@@ -777,10 +777,10 @@ func TestEstimateOutlenIgnoresImages(t *testing.T) {
 }
 
 func TestResponsesThinking(t *testing.T) {
-	require.Equal(t, true, *responsesThinking(map[string]any{"effort": "high"}))
-	require.Equal(t, true, *responsesThinking(map[string]any{"effort": "medium"}))
-	require.Equal(t, true, *responsesThinking(map[string]any{"effort": "low"}))
-	require.Equal(t, false, *responsesThinking(map[string]any{"effort": "none"}))
+	require.True(t, *responsesThinking(map[string]any{"effort": "high"}))
+	require.True(t, *responsesThinking(map[string]any{"effort": "medium"}))
+	require.True(t, *responsesThinking(map[string]any{"effort": "low"}))
+	require.False(t, *responsesThinking(map[string]any{"effort": "none"}))
 	require.Nil(t, responsesThinking(map[string]any{}))
 	require.Nil(t, responsesThinking(map[string]any{"effort": ""}))
 	require.Nil(t, responsesThinking(map[string]any{"effort": 123}))
@@ -788,8 +788,8 @@ func TestResponsesThinking(t *testing.T) {
 	require.Nil(t, responsesThinking("invalid"))
 	require.Nil(t, responsesThinking(123))
 	// The parser keeps nested objects as raw JSON in the envelope.
-	require.Equal(t, true, *responsesThinking(json.RawMessage(`{"effort":"high"}`)))
-	require.Equal(t, false, *responsesThinking(json.RawMessage(`{"effort":"none"}`)))
+	require.True(t, *responsesThinking(json.RawMessage(`{"effort":"high"}`)))
+	require.False(t, *responsesThinking(json.RawMessage(`{"effort":"none"}`)))
 	require.Nil(t, responsesThinking(json.RawMessage(`{}`)))
 	require.Nil(t, responsesThinking(json.RawMessage(`null`)))
 	require.Nil(t, responsesThinking(json.RawMessage(`"high"`)))

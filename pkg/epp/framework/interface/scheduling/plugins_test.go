@@ -26,9 +26,9 @@ import (
 )
 
 func TestScorerCategory_Values(t *testing.T) {
-	assert.Equal(t, ScorerCategory("Affinity"), Affinity)
-	assert.Equal(t, ScorerCategory("Distribution"), Distribution)
-	assert.Equal(t, ScorerCategory("Balance"), Balance)
+	assert.Equal(t, Affinity, ScorerCategory("Affinity"))
+	assert.Equal(t, Distribution, ScorerCategory("Distribution"))
+	assert.Equal(t, Balance, ScorerCategory("Balance"))
 }
 
 func TestScorerCategory_Distinct(t *testing.T) {

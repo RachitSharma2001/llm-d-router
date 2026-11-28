@@ -84,11 +84,11 @@ func TestMetricsDataSourceFactory_ProxyURL(t *testing.T) {
 func TestDatasource(t *testing.T) {
 	_, err := http.NewHTTPDataSource("invalid", "/metrics", http.TLSOptions{SkipVerify: true}, MetricsDataSourceType,
 		"metrics-data-source", parseMetrics)
-	assert.NotNil(t, err, "expected to fail with invalid scheme")
+	assert.Error(t, err, "expected to fail with invalid scheme")
 
 	source, err := http.NewHTTPDataSource("https", "/metrics", http.TLSOptions{SkipVerify: true}, MetricsDataSourceType,
 		"metrics-data-source", parseMetrics)
-	assert.Nil(t, err, "failed to create HTTP datasource")
+	assert.NoError(t, err, "failed to create HTTP datasource")
 
 	dsType := source.TypedName().Type
 	assert.Equal(t, MetricsDataSourceType, dsType)
@@ -102,5 +102,5 @@ func TestDatasource(t *testing.T) {
 		Address: "1.2.3.4:5678",
 	}, nil)
 	_, err = source.Poll(ctx, endpoint)
-	assert.NotNil(t, err, "expected to fail polling for metrics")
+	assert.Error(t, err, "expected to fail polling for metrics")
 }
