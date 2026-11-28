@@ -44,9 +44,11 @@ func (p *dataProducer) assignedReplica(t *testing.T, endpoints []fwksched.Endpoi
 	t.Helper()
 	for _, ep := range endpoints {
 		v, ok := ep.Get(p.dk)
-		require.True(t, ok, "PrefixCacheMatchInfo must be attached to every endpoint")
+		assert.True(t, ok, "PrefixCacheMatchInfo must be attached to every endpoint")
 		info, ok := v.(*attrprefix.PrefixCacheMatchInfo)
-		require.True(t, ok)
+		if !assert.True(t, ok) {
+			return ""
+		}
 		if info.MatchBlocks() > 0 {
 			return ep.GetMetadata().ID.Name
 		}

@@ -392,7 +392,9 @@ func TestManagedQueue_Concurrency_StatsIntegrity(t *testing.T) {
 			defer wg.Done()
 			for range opsPerWorker {
 				item := fwkfcmocks.NewMockQueueItemAccessor(uint64(itemByteSize), "req", flowKey)
-				require.NoError(t, h.mq.Add(item), "Concurrent Add operation must succeed without errors or races")
+				if !assert.NoError(t, h.mq.Add(item), "Concurrent Add operation must succeed without errors or races") {
+					return
+				}
 				// In this chaos test, `Remove` may fail if another goroutine removes the item first. This is expected.
 				_, _ = h.mq.Remove(item.Handle())
 			}

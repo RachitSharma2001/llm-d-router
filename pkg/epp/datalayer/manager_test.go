@@ -21,7 +21,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/assert"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	fwkdl "github.com/llm-d/llm-d-router/pkg/epp/framework/interface/datalayer"
@@ -50,7 +50,7 @@ func TestVariantSourceMap_ConcurrentReadsRaceFree(t *testing.T) {
 			_ = m.Count()
 			_ = m.IsEmpty()
 			m.Range(func(string, fwkdl.NotificationSource) bool { return true })
-			require.NoError(t, m.ForEach(func(string, fwkdl.NotificationSource) error { return nil }))
+			assert.NoError(t, m.ForEach(func(string, fwkdl.NotificationSource) error { return nil }))
 			_ = m.findFirst(func(plugin.Plugin) bool { return false })
 		}(i)
 	}

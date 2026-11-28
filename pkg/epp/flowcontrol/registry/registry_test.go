@@ -596,7 +596,7 @@ func TestFlowRegistry_Concurrency(t *testing.T) {
 					time.Sleep(1 * time.Millisecond)
 					return nil
 				})
-				require.NoError(t, err, "Concurrent WithConnection calls must not fail")
+				assert.NoError(t, err, "Concurrent WithConnection calls must not fail")
 			}()
 		}
 		wg.Wait()

@@ -475,7 +475,7 @@ func TestProcessor(t *testing.T) {
 				wg.Add(1)
 				go func(fi *FlowItem) {
 					defer wg.Done()
-					require.NoError(t, h.processor.Submit(fi), "Submit should not fail")
+					assert.NoError(t, h.processor.Submit(fi), "Submit should not fail")
 				}(item)
 			}
 			h.Go()

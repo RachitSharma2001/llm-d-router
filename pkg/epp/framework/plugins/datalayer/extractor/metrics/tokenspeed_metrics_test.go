@@ -56,7 +56,7 @@ func serveMetricsText(t *testing.T, exposition string) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		_, err := w.Write([]byte(exposition))
-		require.NoError(t, err)
+		assert.NoError(t, err)
 	}))
 	t.Cleanup(srv.Close)
 	return srv
