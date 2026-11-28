@@ -36,6 +36,7 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -150,7 +151,7 @@ func TestVLLMGRPC_PrefillDecodeAllKVConnectors(t *testing.T) {
 			nonCanonicalIntermediateFrame := grpctest.FramePayload(t, respPayload)
 
 			gw := grpctest.NewH2CServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				require.Equal(t, 2, r.ProtoMajor, "gateway must receive HTTP/2")
+				assert.Equal(t, 2, r.ProtoMajor, "gateway must receive HTTP/2")
 				genReq := unmarshalGatewayVLLMReq(t, r)
 				phase := r.Header.Get(reqcommon.EPPProfileHeaderKey)
 
@@ -179,7 +180,7 @@ func TestVLLMGRPC_PrefillDecodeAllKVConnectors(t *testing.T) {
 							"remote_port":       5557,
 							"remote_block_ids":  []any{11, 12},
 						})
-						require.NoError(t, sErr)
+						assert.NoError(t, sErr)
 					}
 					prefillDone.Store(true)
 					writeGatewayVLLMFrames(t, w, &vllmpb.GenerateResponse{
@@ -197,7 +198,7 @@ func TestVLLMGRPC_PrefillDecodeAllKVConnectors(t *testing.T) {
 					})
 
 				case gateway.PhaseDecode:
-					require.True(t, prefillDone.Load(), "vLLM P/D must execute sequentially: prefill before decode")
+					assert.True(t, prefillDone.Load(), "vLLM P/D must execute sequentially: prefill before decode")
 					mu.Lock()
 					stageOrder = append(stageOrder, "decode")
 					decodePath = r.URL.Path
@@ -560,15 +561,15 @@ func TestVLLMGRPC_EncodePrefillDecodeMultimodalAndSkipsJSONSteps(t *testing.T) {
 					mu.Lock()
 					encodeReq = proto.Clone(genReq).(*vllmpb.GenerateRequest)
 					mu.Unlock()
-					require.Equal(t, uint32(1), genReq.GetStopping().GetMaxNewTokens())
-					require.Zero(t, genReq.GetStopping().GetMinNewTokens())
+					assert.Equal(t, uint32(1), genReq.GetStopping().GetMaxNewTokens())
+					assert.Zero(t, genReq.GetStopping().GetMinNewTokens())
 					var ecOut *structpb.Struct
 					if ecName == ec.NIXL {
 						var sErr error
 						ecOut, sErr = structpb.NewStruct(map[string]any{
 							"img-hash-1": map[string]any{"remote_host": "10.8.0.1", "remote_port": 6001},
 						})
-						require.NoError(t, sErr)
+						assert.NoError(t, sErr)
 					}
 					writeGatewayVLLMFrames(t, w, &vllmpb.GenerateResponse{
 						Outputs: &vllmpb.SequenceOutput{
@@ -589,7 +590,7 @@ func TestVLLMGRPC_EncodePrefillDecodeMultimodalAndSkipsJSONSteps(t *testing.T) {
 						"remote_host":       "10.8.0.2",
 						"remote_port":       6002,
 					})
-					require.NoError(t, sErr)
+					assert.NoError(t, sErr)
 					writeGatewayVLLMFrames(t, w, &vllmpb.GenerateResponse{
 						Outputs: &vllmpb.SequenceOutput{
 							FinishInfo: &vllmpb.FinishInfo{
@@ -1148,7 +1149,7 @@ func TestVLLMHTTPGenerate_WorkerProtocolGRPCAndHTTPDefault(t *testing.T) {
 				ecOut, err := structpb.NewStruct(map[string]any{
 					"mm-hash-1": map[string]any{"remote_host": "10.7.0.1", "remote_port": 7001},
 				})
-				require.NoError(t, err)
+				assert.NoError(t, err)
 				writeGatewayVLLMFrames(t, w, &vllmpb.GenerateResponse{
 					Outputs: &vllmpb.SequenceOutput{
 						FinishInfo: &vllmpb.FinishInfo{
@@ -1167,7 +1168,7 @@ func TestVLLMHTTPGenerate_WorkerProtocolGRPCAndHTTPDefault(t *testing.T) {
 					"remote_host":       "10.7.0.2",
 					"remote_port":       7002,
 				})
-				require.NoError(t, err)
+				assert.NoError(t, err)
 				writeGatewayVLLMFrames(t, w, &vllmpb.GenerateResponse{
 					PromptInfo: &vllmpb.PromptInfo{NumPromptTokens: 5},
 					Outputs: &vllmpb.SequenceOutput{

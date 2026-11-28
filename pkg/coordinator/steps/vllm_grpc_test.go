@@ -26,6 +26,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -132,7 +133,7 @@ func TestVLLMGRPC_EncodeSkipsTextOnlyAndForwardsECOnDirectEncodeDecode(t *testin
 			ecStruct, err := structpb.NewStruct(map[string]any{
 				"hash-img-1": map[string]any{"remote_host": "10.9.0.1", "remote_port": 5555},
 			})
-			require.NoError(t, err)
+			assert.NoError(t, err)
 			grpctest.WriteFrames(t, w, &vllmpb.GenerateResponse{
 				Outputs: &vllmpb.SequenceOutput{
 					FinishInfo: &vllmpb.FinishInfo{
@@ -279,7 +280,7 @@ func TestVLLMGRPC_MediaStrippingAcrossAllPipelineTopologies(t *testing.T) {
 				ecOut, err := structpb.NewStruct(map[string]any{
 					"mm-hash-42": map[string]any{"remote_host": "10.0.0.1", "remote_port": 5001},
 				})
-				require.NoError(t, err)
+				assert.NoError(t, err)
 				grpctest.WriteFrames(t, w, &vllmpb.GenerateResponse{
 					Outputs: &vllmpb.SequenceOutput{
 						FinishInfo: &vllmpb.FinishInfo{FinishReason: vllmpb.FinishInfo_LENGTH, NumOutputTokens: 1, EcTransferParams: ecOut},
@@ -294,7 +295,7 @@ func TestVLLMGRPC_MediaStrippingAcrossAllPipelineTopologies(t *testing.T) {
 					"remote_host":       "10.0.0.2",
 					"remote_port":       5002,
 				})
-				require.NoError(t, err)
+				assert.NoError(t, err)
 				grpctest.WriteFrames(t, w, &vllmpb.GenerateResponse{
 					PromptInfo: &vllmpb.PromptInfo{NumPromptTokens: 4},
 					Outputs: &vllmpb.SequenceOutput{

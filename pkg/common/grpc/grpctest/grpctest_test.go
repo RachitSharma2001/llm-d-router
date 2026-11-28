@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -57,7 +58,7 @@ func TestFrameHelpers(t *testing.T) {
 
 func TestH2CServerAndTrailers(t *testing.T) {
 	srv := NewH2CServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.Equal(t, 2, r.ProtoMajor)
+		assert.Equal(t, 2, r.ProtoMajor)
 		switch r.URL.Path {
 		case "/ok":
 			var req vllmpb.GenerateRequest
