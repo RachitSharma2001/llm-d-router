@@ -33,6 +33,7 @@ linters:
     - prealloc
     - revive
     - staticcheck
+    - testifylint
     - unparam
     - unused
     - unconvert
@@ -135,6 +136,15 @@ linters:
         - name: unexported-return
         - name: var-declaration
         - name: var-naming
+    testifylint:
+      disable-all: true
+      enable:
+        - bool-compare
+        - error-is-as
+        - error-nil
+        - expected-actual
+        - go-require
+        - useless-assert
 
 issues:
   # do not limit the number of issues, ensure even identical are reported
