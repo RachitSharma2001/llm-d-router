@@ -19,7 +19,6 @@ package asyncbroker
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -98,7 +97,7 @@ func TestAsyncBrokerWaitNotifyDeliversResult(t *testing.T) {
 	for {
 		select {
 		case err := <-done:
-			require.True(t, errors.Is(err, pipeline.ErrPipelineDone))
+			require.ErrorIs(t, err, pipeline.ErrPipelineDone)
 			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 			assert.Contains(t, rec.Body.String(), "done")
 			// Well under the 2s backup poll proves the wake-up delivered,

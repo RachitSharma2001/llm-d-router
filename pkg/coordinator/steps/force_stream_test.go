@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	reqcommon "github.com/llm-d/llm-d-router/pkg/common/request"
@@ -1331,7 +1332,7 @@ func TestForceStream_UpstreamError_ForwardsVerbatim(t *testing.T) {
 
 			err := step.Execute(context.Background(), reqCtx)
 			var streamed *pipeline.UpstreamStreamedError
-			require.True(t, errors.As(err, &streamed), "an upstream error with a written body must report UpstreamStreamedError")
+			require.ErrorAs(t, err, &streamed, "an upstream error with a written body must report UpstreamStreamedError")
 			require.Equal(t, status, streamed.StatusCode)
 
 			result := recorder.Result()
@@ -1371,7 +1372,7 @@ func TestForceStream_TransportError(t *testing.T) {
 	err := step.Execute(context.Background(), reqCtx)
 	require.Error(t, err)
 	var streamed *pipeline.UpstreamStreamedError
-	require.False(t, errors.As(err, &streamed),
+	require.NotErrorAs(t, err, &streamed,
 		"a transport failure writes nothing, so it must return a plain error for a clean 502")
 	require.Equal(t, coordmetrics.ErrorCodeUpstreamTransport, coordmetrics.ClassifyErrorCode(err, pipeline.ClassifyOpts),
 		"an unreachable upstream is classified like the pass-through's")
@@ -1490,7 +1491,7 @@ func TestForceStream_Buffered_UpstreamError(t *testing.T) {
 
 	err := step.Execute(context.Background(), reqCtx)
 	var streamed *pipeline.UpstreamStreamedError
-	require.True(t, errors.As(err, &streamed), "an upstream error with a written body reports UpstreamStreamedError")
+	require.ErrorAs(t, err, &streamed, "an upstream error with a written body reports UpstreamStreamedError")
 	require.Equal(t, http.StatusServiceUnavailable, recorder.Result().StatusCode)
 	require.InDelta(t, 1.0, forceStreamCount(t, reg, coordmetrics.ForceStreamResultErrorUpstream), 1e-9)
 	require.InDelta(t, 0.0, forceStreamCount(t, reg, coordmetrics.ForceStreamResultForced), 1e-9)
@@ -1524,7 +1525,7 @@ func TestForceStream_Buffered_TransportError(t *testing.T) {
 	err := step.Execute(context.Background(), reqCtx)
 	require.Error(t, err)
 	var streamed *pipeline.UpstreamStreamedError
-	require.False(t, errors.As(err, &streamed), "a transport failure writes nothing, so it is a plain error")
+	require.NotErrorAs(t, err, &streamed, "a transport failure writes nothing, so it is a plain error")
 	require.Equal(t, 0, recorder.Body.Len(), "nothing may be written on a transport failure")
 	require.InDelta(t, 1.0, forceStreamCount(t, reg, coordmetrics.ForceStreamResultErrorTransport), 1e-9)
 	require.InDelta(t, 0.0, forceStreamGauge(t, reg), 1e-9, "reservation released after a transport error")
@@ -2348,9 +2349,13 @@ func TestForceStream_SeveredConnection_BufferedPath_FallsBack(t *testing.T) {
 		streams = append(streams, parsed["stream"])
 		if parsed["stream"] == true {
 			hj, ok := w.(http.Hijacker)
-			require.True(t, ok, "the test server must support hijacking")
+			if !assert.True(t, ok, "the test server must support hijacking") {
+				return
+			}
 			conn, buf, err := hj.Hijack()
-			require.NoError(t, err)
+			if !assert.NoError(t, err) {
+				return
+			}
 			defer conn.Close()
 			// One complete chunk, then close with no terminating chunk, so the
 			// client's chunked read fails mid-stream rather than ending cleanly.
@@ -2778,7 +2783,7 @@ func TestForceStream_FailedClientWriteNotCountedForced(t *testing.T) {
 
 	err := step.Execute(context.Background(), reqCtx)
 	var written *pipeline.ResponseWrittenError
-	require.True(t, errors.As(err, &written), "a reply that could not be written is a failure, got %v", err)
+	require.ErrorAs(t, err, &written, "a reply that could not be written is a failure, got %v", err)
 	require.InDelta(t, 0.0, forceStreamCount(t, reg, coordmetrics.ForceStreamResultForced), 1e-9,
 		"a reply the client did not receive is not counted as forced")
 	require.InDelta(t, 0.0, forceStreamGauge(t, reg), 1e-9, "the reservation is released")
@@ -2882,7 +2887,7 @@ func TestForceStream_RelaysUpstreamHeaders(t *testing.T) {
 		rec := httptest.NewRecorder()
 		err := step.Execute(context.Background(), newReq(rec))
 		var streamed *pipeline.UpstreamStreamedError
-		require.True(t, errors.As(err, &streamed))
+		require.ErrorAs(t, err, &streamed)
 		require.Equal(t, http.StatusTooManyRequests, rec.Code)
 		require.Equal(t, "7", rec.Header().Get("Retry-After"), "the client learns how long to wait")
 	})
@@ -2963,7 +2968,7 @@ func TestForceStream_Concurrency(t *testing.T) {
 				},
 				ResponseWriter: httptest.NewRecorder(),
 			}
-			require.NoError(t, step.Execute(context.Background(), reqCtx))
+			assert.NoError(t, step.Execute(context.Background(), reqCtx))
 		}()
 	}
 	wg.Wait()
@@ -3080,7 +3085,7 @@ func TestForceStream_MidStreamError_ForwardsEnvelope(t *testing.T) {
 
 			err := step.Execute(context.Background(), reqCtx)
 			var streamed *pipeline.UpstreamStreamedError
-			require.True(t, errors.As(err, &streamed), "a forwarded error must report UpstreamStreamedError, got %v", err)
+			require.ErrorAs(t, err, &streamed, "a forwarded error must report UpstreamStreamedError, got %v", err)
 			require.Equal(t, tc.wantStatus, streamed.StatusCode)
 
 			result := recorder.Result()
@@ -3136,7 +3141,7 @@ func TestForceStream_MidStreamErrorSpentHandoff_ForwardsEnvelope(t *testing.T) {
 
 	err = step.(*DecodeStep).Execute(context.Background(), reqCtx)
 	var streamed *pipeline.UpstreamStreamedError
-	require.True(t, errors.As(err, &streamed), "the pod's error is forwarded, got %v", err)
+	require.ErrorAs(t, err, &streamed, "the pod's error is forwarded, got %v", err)
 	require.Equal(t, http.StatusServiceUnavailable, recorder.Result().StatusCode)
 	respBody, _ := io.ReadAll(recorder.Result().Body)
 	require.JSONEq(t, envelope, string(respBody))

@@ -25,6 +25,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	reqcommon "github.com/llm-d/llm-d-router/pkg/common/request"
@@ -55,13 +56,13 @@ func mmKwargsChatBody() map[string]any {
 func renderServer(t *testing.T, gotMMPayload *any) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var parsed map[string]any
-		require.NoError(t, json.NewDecoder(r.Body).Decode(&parsed))
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&parsed))
 		v, present := parsed["mm_payload"]
 		*gotMMPayload = v
 		if present {
-			require.Equal(t, false, parsed["return_mm_kwargs"], "the deprecated alias must travel with mm_payload")
+			assert.Equal(t, false, parsed["return_mm_kwargs"], "the deprecated alias must travel with mm_payload")
 		} else {
-			require.NotContains(t, parsed, "return_mm_kwargs", "a request without mm_payload must carry neither field")
+			assert.NotContains(t, parsed, "return_mm_kwargs", "a request without mm_payload must carry neither field")
 		}
 		features := map[string]any{
 			"mm_hashes": map[string]any{"image": []string{"h-img"}, "audio": []string{"h-aud"}},
@@ -217,7 +218,7 @@ func TestEncodeAndPrefill_GenerateContentPartsWithMMPayloadNone(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		var body map[string]any
-		require.NoError(t, json.Unmarshal(raw, &body))
+		assert.NoError(t, json.Unmarshal(raw, &body))
 		mu.Lock()
 		defer mu.Unlock()
 		if r.Header.Get(reqcommon.EPPProfileHeaderKey) == gateway.PhaseEncode {
@@ -467,7 +468,7 @@ func TestGenerateContentParts_SameModalityPairing(t *testing.T) {
 func TestPrefillStep_OpenAIFormatIgnoresMMPayload(t *testing.T) {
 	var prefillBody map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.NoError(t, json.NewDecoder(r.Body).Decode(&prefillBody))
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&prefillBody))
 		_ = json.NewEncoder(w).Encode(map[string]any{"kv_transfer_params": map[string]any{}})
 	}))
 	defer server.Close()
@@ -490,7 +491,7 @@ func TestPrefillStep_OpenAIFormatIgnoresMMPayload(t *testing.T) {
 func TestPrefillStep_TextOnlyGenerateOmitsFeatures(t *testing.T) {
 	var prefillBody map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.NoError(t, json.NewDecoder(r.Body).Decode(&prefillBody))
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&prefillBody))
 		_ = json.NewEncoder(w).Encode(map[string]any{"kv_transfer_params": map[string]any{}})
 	}))
 	defer server.Close()

@@ -611,7 +611,7 @@ func TestDecodeOutcome_StreamedError(t *testing.T) {
 			if tt.wantCancelled {
 				require.ErrorIs(t, err, context.Canceled)
 				var streamed *pipeline.UpstreamStreamedError
-				require.False(t, errors.As(err, &streamed), "a cancellation is not an upstream error")
+				require.NotErrorAs(t, err, &streamed, "a cancellation is not an upstream error")
 				require.Contains(t, err.Error(), tt.step)
 				return
 			}

@@ -19,7 +19,6 @@ package steps
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -365,7 +364,7 @@ func TestConditionalDecodeForceStream_UpstreamError(t *testing.T) {
 
 	err := step.Execute(context.Background(), condForcedRequest(recorder))
 	var streamed *pipeline.UpstreamStreamedError
-	require.True(t, errors.As(err, &streamed), "got %T (%v)", err, err)
+	require.ErrorAs(t, err, &streamed, "got %T (%v)", err, err)
 	require.Equal(t, ConditionalDecodeStepName, streamed.Step)
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 	require.Contains(t, recorder.Body.String(), "boom")
@@ -382,7 +381,7 @@ func TestConditionalDecodeForceStream_MidStreamErrorFrame(t *testing.T) {
 
 	err := step.Execute(context.Background(), condForcedRequest(recorder))
 	var streamed *pipeline.UpstreamStreamedError
-	require.True(t, errors.As(err, &streamed), "got %T (%v)", err, err)
+	require.ErrorAs(t, err, &streamed, "got %T (%v)", err, err)
 	require.Equal(t, ConditionalDecodeStepName, streamed.Step)
 	require.Equal(t, http.StatusServiceUnavailable, recorder.Code)
 	require.InDelta(t, 1.0, condForceStreamCount(t, reg, coordmetrics.ForceStreamResultErrorUpstream), 1e-9)
@@ -399,7 +398,7 @@ func TestConditionalDecodeForceStream_TransportError(t *testing.T) {
 
 	err := step.Execute(context.Background(), condForcedRequest(recorder))
 	require.Error(t, err)
-	require.False(t, errors.Is(err, pipeline.ErrPipelineDone))
+	require.NotErrorIs(t, err, pipeline.ErrPipelineDone)
 	require.Equal(t, coordmetrics.ErrorCodeUpstreamTransport, coordmetrics.ClassifyErrorCode(err, pipeline.ClassifyOpts))
 	require.Zero(t, recorder.Body.Len(), "nothing is written, so the server answers a clean 502")
 	require.InDelta(t, 1.0, condForceStreamCount(t, reg, coordmetrics.ForceStreamResultErrorTransport), 1e-9)

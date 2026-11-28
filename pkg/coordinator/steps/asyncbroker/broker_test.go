@@ -269,7 +269,7 @@ func TestAsyncBrokerRejections(t *testing.T) {
 			reqCtx, rec := asyncReqCtx(t, tc.body, tc.headers)
 			err := step.Execute(t.Context(), reqCtx)
 			require.Error(t, err)
-			require.False(t, errors.Is(err, pipeline.ErrPipelineDone), "want a step error, got %v", err)
+			require.NotErrorIs(t, err, pipeline.ErrPipelineDone, "want a step error, got %v", err)
 			assert.Equal(t, coordmetrics.ErrorCodeBadRequest, coordmetrics.ClassifyErrorCode(err, pipeline.ClassifyOpts))
 			assert.Equal(t, http.StatusBadRequest, rec.Code)
 			assert.Contains(t, rec.Body.String(), tc.wantMsg)
@@ -289,7 +289,7 @@ func TestAsyncBrokerEnqueue(t *testing.T) {
 		})
 
 	err := step.Execute(t.Context(), reqCtx)
-	require.True(t, errors.Is(err, pipeline.ErrPipelineDone))
+	require.ErrorIs(t, err, pipeline.ErrPipelineDone)
 	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
 
 	var resp map[string]string
@@ -341,7 +341,7 @@ func TestAsyncBrokerEnqueueFailure(t *testing.T) {
 
 	err := step.Execute(t.Context(), reqCtx)
 	require.Error(t, err)
-	require.False(t, errors.Is(err, pipeline.ErrPipelineDone), "want a step error, got %v", err)
+	require.NotErrorIs(t, err, pipeline.ErrPipelineDone, "want a step error, got %v", err)
 	assert.Equal(t, coordmetrics.ErrorCodeUpstreamTransport, coordmetrics.ClassifyErrorCode(err, pipeline.ClassifyOpts))
 	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
 	assert.Contains(t, rec.Body.String(), "ENQUEUE_FAILED")
@@ -516,7 +516,7 @@ func TestAsyncBrokerWaitDeliversResult(t *testing.T) {
 	require.NoError(t, rdb.Expire(t.Context(), key, time.Hour).Err())
 
 	err = step.Execute(t.Context(), reqCtx)
-	require.True(t, errors.Is(err, pipeline.ErrPipelineDone))
+	require.ErrorIs(t, err, pipeline.ErrPipelineDone)
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), "chat.completion")
 
@@ -603,7 +603,7 @@ func TestAsyncBrokerWaitDeliversStoredError(t *testing.T) {
 
 			err = step.Execute(t.Context(), reqCtx)
 			require.Error(t, err)
-			require.False(t, errors.Is(err, pipeline.ErrPipelineDone), "want a step error, got %v", err)
+			require.NotErrorIs(t, err, pipeline.ErrPipelineDone, "want a step error, got %v", err)
 			assert.Equal(t, tc.wantCode, coordmetrics.ClassifyErrorCode(err, pipeline.ClassifyOpts))
 			assert.Equal(t, tc.wantStatus, rec.Code)
 			assert.Contains(t, rec.Body.String(), tc.wantBody)
@@ -623,7 +623,7 @@ func TestAsyncBrokerWaitCapFallsBackToPending(t *testing.T) {
 
 	start := time.Now()
 	err := step.Execute(t.Context(), reqCtx)
-	require.True(t, errors.Is(err, pipeline.ErrPipelineDone))
+	require.ErrorIs(t, err, pipeline.ErrPipelineDone)
 	assert.GreaterOrEqual(t, time.Since(start), time.Second)
 	assert.Equal(t, http.StatusAccepted, rec.Code)
 	assert.Contains(t, rec.Body.String(), "pending")
@@ -639,7 +639,7 @@ func TestAsyncBrokerWaitDeadlineAnswersTimeout(t *testing.T) {
 	start := time.Now()
 	err := step.Execute(t.Context(), reqCtx)
 	require.Error(t, err)
-	require.False(t, errors.Is(err, pipeline.ErrPipelineDone), "want a step error, got %v", err)
+	require.NotErrorIs(t, err, pipeline.ErrPipelineDone, "want a step error, got %v", err)
 	assert.Equal(t, coordmetrics.ErrorCodeUpstream5xx, coordmetrics.ClassifyErrorCode(err, pipeline.ClassifyOpts))
 	assert.GreaterOrEqual(t, time.Since(start), time.Second)
 	assert.Equal(t, http.StatusGatewayTimeout, rec.Code)
@@ -667,7 +667,7 @@ func TestAsyncBrokerDeadlineClamping(t *testing.T) {
 	t.Run("unclamped when no max configured", func(t *testing.T) {
 		step, rdb := newAsyncTestStep(t, nil)
 		reqCtx, rec := asyncReqCtx(t, `{"model":"test-model"}`, headers)
-		require.True(t, errors.Is(step.Execute(t.Context(), reqCtx), pipeline.ErrPipelineDone))
+		require.ErrorIs(t, step.Execute(t.Context(), reqCtx), pipeline.ErrPipelineDone)
 		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
 		assert.InDelta(t, time.Now().Add(1000000*time.Second).Unix(), readDeadline(t, rdb), 5)
 	})
@@ -677,7 +677,7 @@ func TestAsyncBrokerDeadlineClamping(t *testing.T) {
 			"timeouts": map[string]any{"enqueue": map[string]any{"max_seconds": 300}},
 		})
 		reqCtx, rec := asyncReqCtx(t, `{"model":"test-model"}`, headers)
-		require.True(t, errors.Is(step.Execute(t.Context(), reqCtx), pipeline.ErrPipelineDone))
+		require.ErrorIs(t, step.Execute(t.Context(), reqCtx), pipeline.ErrPipelineDone)
 		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
 		assert.InDelta(t, time.Now().Add(300*time.Second).Unix(), readDeadline(t, rdb), 5)
 	})
@@ -692,7 +692,7 @@ func TestAsyncBrokerDeadlineClamping(t *testing.T) {
 			defaultModeHeader:   "enqueue",
 			defaultTenantHeader: "team-a",
 		})
-		require.True(t, errors.Is(step.Execute(t.Context(), reqCtx), pipeline.ErrPipelineDone))
+		require.ErrorIs(t, step.Execute(t.Context(), reqCtx), pipeline.ErrPipelineDone)
 		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
 		assert.InDelta(t, time.Now().Add(3600*time.Second).Unix(), readDeadline(t, rdb), 5)
 	})
@@ -1032,7 +1032,7 @@ func TestAsyncBrokerRetryReattaches(t *testing.T) {
 		})
 		reqCtx.RequestID = id
 		err := step.Execute(t.Context(), reqCtx)
-		require.True(t, errors.Is(err, pipeline.ErrPipelineDone))
+		require.ErrorIs(t, err, pipeline.ErrPipelineDone)
 		return rec
 	}
 	queueLen := func(t *testing.T, rdb *redis.Client) int64 {
@@ -1112,7 +1112,7 @@ func TestAsyncBrokerRetryReattaches(t *testing.T) {
 		reqCtx.RequestID = "job-r5"
 		err = step.Execute(t.Context(), reqCtx)
 		require.Error(t, err)
-		require.False(t, errors.Is(err, pipeline.ErrPipelineDone), "want a step error, got %v", err)
+		require.NotErrorIs(t, err, pipeline.ErrPipelineDone, "want a step error, got %v", err)
 		assert.Equal(t, coordmetrics.ErrorCodeUpstream5xx, coordmetrics.ClassifyErrorCode(err, pipeline.ClassifyOpts))
 		require.Equal(t, http.StatusInternalServerError, rec.Code, rec.Body.String())
 		assert.Equal(t, int64(0), queueLen(t, rdb), "no enqueue for a completed request")
